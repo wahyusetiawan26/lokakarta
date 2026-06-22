@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GeoLab 3D — Media Pembelajaran Geometri</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg:       #080C18;
+  --bg2:      #0D1220;
+  --bg3:      #131929;
+  --bg4:      #1A2235;
+  --border:   rgba(255,255,255,.07);
+  --border2:  rgba(255,255,255,.12);
+  --blue:     #4FC3F7;
+  --blue2:    #0EA5E9;
+  --purple:   #A78BFA;
+  --purple2:  #7C3AED;
+  --green:    #34D399;
+  --amber:    #FBBF24;
+  --red:      #F87171;
+  --text:     #F1F5F9;
+  --text2:    #94A3B8;
+  --text3:    #475569;
+  --mono:     'JetBrains Mono', monospace;
+  --sans:     'Space Grotesk', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px;
+  height: 52px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  z-index: 10;
+}
+.logo { display:flex; align-items:center; gap:10px; }
+.logo-icon {
+  width:30px; height:30px; border-radius:8px;
+  background: linear-gradient(135deg, var(--blue2), var(--purple2));
+  display:flex; align-items:center; justify-content:center;
+  font-size:16px;
+}
+.logo-text { font-size:15px; font-weight:700; letter-spacing:-.02em; }
+.logo-text span { color: var(--blue); }
+.shape-tabs { display:flex; gap:4px; }
+.shape-tab {
+  padding: 6px 14px; border:none; background: var(--bg3);
+  border-radius:6px; cursor:pointer; font-size:12px; font-weight:500;
+  color: var(--text2); font-family: var(--sans);
+  border: 1px solid transparent;
+  transition: all .2s;
+}
+.shape-tab:hover { color: var(--text); border-color: var(--border2); }
+.shape-tab.active {
+  background: rgba(79,195,247,.12);
+  color: var(--blue);
+  border-color: rgba(79,195,247,.3);
+}
+.top-actions { display:flex; align-items:center; gap:8px; }
+.icon-btn {
+  width:32px; height:32px; border-radius:7px;
+  background: var(--bg3); border:1px solid var(--border);
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  font-size:14px; transition:all .2s; color:var(--text2);
+}
+.icon-btn:hover { background:var(--bg4); color:var(--text); border-color:var(--border2); }
+
+/* ── LAYOUT ── */
+.layout {
+  display: grid;
+  grid-template-columns: 260px 1fr 280px;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ── LEFT PANEL ── */
+.left-panel {
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.panel-section {
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.panel-section:last-child { border-bottom: none; flex: 1; overflow-y: auto; }
+.section-label {
+  font-size: 10px; font-weight: 600; letter-spacing: .1em;
+  color: var(--text3); text-transform: uppercase; margin-bottom: 10px;
+}
+.prop-grid { display:flex; flex-direction:column; gap:6px; }
+.prop-row {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:8px 10px; background:var(--bg3); border-radius:7px;
+  border:1px solid var(--border);
+}
+.prop-key { font-size:12px; color:var(--text2); }
+.prop-val {
+  font-family: var(--mono); font-size:12px; font-weight:500;
+  color: var(--blue); background: rgba(79,195,247,.08);
+  padding:2px 7px; border-radius:4px;
+}
+.formula-box {
+  background: var(--bg3); border:1px solid var(--border);
+  border-radius:10px; padding:12px; margin-bottom:8px;
+}
+.formula-label { font-size:10px; color:var(--text3); margin-bottom:6px; font-weight:600; letter-spacing:.06em; }
+.formula-expr {
+  font-family: var(--mono); font-size:14px; color: var(--amber);
+  line-height:1.6;
+}
+.formula-desc { font-size:11px; color:var(--text2); margin-top:5px; line-height:1.5; }
+.input-row { display:flex; flex-direction:column; gap:6px; margin-bottom:8px; }
+.input-item { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.input-item label { font-size:12px; color:var(--text2); white-space:nowrap; }
+.dim-input {
+  width:80px; padding:5px 8px; background:var(--bg3); border:1px solid var(--border);
+  border-radius:6px; color:var(--text); font-family:var(--mono); font-size:12px;
+  text-align:right; outline:none; transition:border-color .2s;
+}
+.dim-input:focus { border-color: rgba(79,195,247,.5); }
+.result-row {
+  padding:10px 12px; background:rgba(79,195,247,.06);
+  border:1px solid rgba(79,195,247,.2); border-radius:8px;
+  display:flex; justify-content:space-between; align-items:center;
+}
+.result-label { font-size:11px; color:var(--text2); }
+.result-val { font-family:var(--mono); font-size:14px; font-weight:600; color:var(--green); }
+
+/* ── CANVAS AREA ── */
+.canvas-area {
+  position:relative; overflow:hidden;
+  background: radial-gradient(ellipse at 50% 40%, rgba(79,195,247,.04) 0%, transparent 65%),
+              radial-gradient(ellipse at 20% 80%, rgba(167,139,250,.04) 0%, transparent 55%),
+              var(--bg);
+}
+#three-canvas { display:block; width:100%; height:100%; }
+.canvas-overlay {
+  position:absolute; inset:0; pointer-events:none;
+}
+.canvas-hint {
+  position:absolute; bottom:16px; left:50%; transform:translateX(-50%);
+  display:flex; gap:14px;
+}
+.hint-chip {
+  padding:5px 12px; background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.08); border-radius:20px;
+  font-size:11px; color:var(--text3); display:flex; align-items:center; gap:6px;
+}
+.hint-chip span { font-size:13px; }
+.shape-label-3d {
+  position:absolute; top:20px; left:50%; transform:translateX(-50%);
+  font-size:13px; font-weight:500; color:rgba(255,255,255,.2);
+  letter-spacing:.15em; text-transform:uppercase; pointer-events:none;
+}
+.view-btns {
+  position:absolute; top:16px; right:16px;
+  display:flex; flex-direction:column; gap:5px;
+}
+.view-btn {
+  width:32px; height:32px; border-radius:7px;
+  background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08);
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  font-size:13px; color:var(--text3); transition:all .2s;
+}
+.view-btn:hover { background:rgba(255,255,255,.1); color:var(--text); }
+.view-btn.active { background:rgba(79,195,247,.15); border-color:rgba(79,195,247,.4); color:var(--blue); }
+.explode-btn {
+  position:absolute; bottom:50px; right:16px;
+  padding:8px 14px; border-radius:8px;
+  background:rgba(167,139,250,.15); border:1px solid rgba(167,139,250,.3);
+  cursor:pointer; font-size:12px; font-weight:500; color:var(--purple);
+  font-family:var(--sans); transition:all .2s; display:flex; align-items:center; gap:6px;
+}
+.explode-btn:hover { background:rgba(167,139,250,.25); }
+.explode-btn.active { background:rgba(167,139,250,.3); border-color:rgba(167,139,250,.6); }
+.wire-toggle {
+  position:absolute; bottom:16px; right:16px;
+  padding:7px 12px; border-radius:7px;
+  background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08);
+  cursor:pointer; font-size:11px; color:var(--text3); font-family:var(--sans);
+  transition:all .2s; display:flex; align-items:center; gap:5px;
+}
+.wire-toggle:hover { background:rgba(255,255,255,.1); color:var(--text); }
+.wire-toggle.active { color:var(--green); border-color:rgba(52,211,153,.3); background:rgba(52,211,153,.08); }
+
+/* ── RIGHT PANEL ── */
+.right-panel {
+  background: var(--bg2);
+  border-left: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.quiz-header {
+  padding:14px 16px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.quiz-title { font-size:13px; font-weight:600; }
+.score-badge {
+  padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600;
+  background:rgba(52,211,153,.12); color:var(--green);
+  border:1px solid rgba(52,211,153,.25); font-family:var(--mono);
+}
+.quiz-body { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; }
+.q-card {
+  background:var(--bg3); border:1px solid var(--border);
+  border-radius:10px; padding:14px; transition:border-color .2s;
+}
+.q-card.answered { border-color:rgba(52,211,153,.25); }
+.q-card.wrong { border-color:rgba(248,113,113,.25); }
+.q-num { font-size:10px; font-weight:600; color:var(--text3); letter-spacing:.07em; margin-bottom:6px; }
+.q-text { font-size:13px; color:var(--text); line-height:1.5; margin-bottom:10px; }
+.q-formula {
+  font-family:var(--mono); font-size:12px; color:var(--amber);
+  background:rgba(251,191,36,.08); border:1px solid rgba(251,191,36,.15);
+  border-radius:5px; padding:6px 8px; margin-bottom:10px;
+}
+.q-options { display:flex; flex-direction:column; gap:5px; }
+.q-option {
+  padding:7px 10px; border-radius:7px; cursor:pointer; font-size:12px;
+  background:var(--bg4); border:1px solid var(--border);
+  color:var(--text2); transition:all .15s; display:flex; align-items:center; gap:8px;
+}
+.q-option:hover:not(.locked) { border-color:rgba(79,195,247,.4); color:var(--blue); background:rgba(79,195,247,.06); }
+.q-option.correct { background:rgba(52,211,153,.1); border-color:rgba(52,211,153,.4); color:var(--green); }
+.q-option.incorrect { background:rgba(248,113,113,.1); border-color:rgba(248,113,113,.4); color:var(--red); }
+.q-option.locked { pointer-events:none; }
+.opt-key {
+  width:18px; height:18px; border-radius:4px; background:var(--bg3);
+  border:1px solid var(--border); font-family:var(--mono); font-size:10px;
+  font-weight:600; display:flex; align-items:center; justify-content:center;
+  flex-shrink:0;
+}
+.q-explanation {
+  margin-top:8px; padding:8px; background:rgba(79,195,247,.06);
+  border-left:2px solid var(--blue); border-radius:0 5px 5px 0;
+  font-size:11px; color:var(--text2); line-height:1.5; display:none;
+}
+.q-explanation.show { display:block; }
+.panel-footer {
+  padding:12px 16px; border-top:1px solid var(--border);
+  display:flex; gap:8px;
+}
+.btn-reset {
+  flex:1; padding:9px; border-radius:8px; border:1px solid var(--border);
+  background:transparent; color:var(--text2); font-family:var(--sans);
+  font-size:12px; font-weight:500; cursor:pointer; transition:all .2s;
+}
+.btn-reset:hover { background:var(--bg3); color:var(--text); }
+.btn-next {
+  flex:1; padding:9px; border-radius:8px; border:none;
+  background:linear-gradient(135deg, var(--blue2), var(--purple2));
+  color:#fff; font-family:var(--sans); font-size:12px; font-weight:600;
+  cursor:pointer; transition:opacity .2s;
+}
+.btn-next:hover { opacity:.88; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--bg4); border-radius:2px; }
+
+/* ── NET VIEW ── */
+.net-canvas-wrap {
+  position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+  background:var(--bg);
+}
+.net-canvas-wrap.show { display:flex; }
+#net-canvas { border-radius:12px; }
+.net-label {
+  position:absolute; top:16px; left:50%; transform:translateX(-50%);
+  font-size:13px; color:var(--text2); letter-spacing:.1em; text-transform:uppercase;
+}
+
+/* Animated grid bg */
+.canvas-area::before {
+  content:'';
+  position:absolute; inset:0; pointer-events:none;
+  background-image:
+    linear-gradient(rgba(79,195,247,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(79,195,247,.03) 1px, transparent 1px);
+  background-size:40px 40px;
+}
+
+/* glow ring under shape */
+.glow-ring {
+  position:absolute; bottom:60px; left:50%; transform:translateX(-50%);
+  width:200px; height:30px;
+  background:radial-gradient(ellipse, rgba(79,195,247,.15) 0%, transparent 70%);
+  pointer-events:none;
+  animation: breathe 3s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%,100% { opacity:.6; transform:translateX(-50%) scaleX(1); }
+  50% { opacity:1; transform:translateX(-50%) scaleX(1.15); }
+}
+
+/* transition */
+.fade { animation: fadeIn .3s ease; }
+@keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">🔷</div>
+    <div class="logo-text">Geo<span>Lab</span> 3D</div>
+  </div>
+  <div class="shape-tabs">
+    <button class="shape-tab active" onclick="selectShape('kubus')">📦 Kubus</button>
+    <button class="shape-tab" onclick="selectShape('balok')">📐 Balok</button>
+    <button class="shape-tab" onclick="selectShape('bola')">⚽ Bola</button>
+    <button class="shape-tab" onclick="selectShape('tabung')">🥫 Tabung</button>
+    <button class="shape-tab" onclick="selectShape('kerucut')">🔺 Kerucut</button>
+    <button class="shape-tab" onclick="selectShape('limas')">🔻 Limas</button>
+  </div>
+  <div class="top-actions">
+    <div class="icon-btn" title="Putar otomatis" onclick="toggleAutoRotate(this)">⟳</div>
+    <div class="icon-btn" title="Reset kamera" onclick="resetCamera()">⌖</div>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- LEFT PANEL -->
+  <div class="left-panel">
+    <div class="panel-section">
+      <div class="section-label">Properti Bangun</div>
+      <div class="prop-grid" id="prop-grid"></div>
+    </div>
+    <div class="panel-section">
+      <div class="section-label">Rumus</div>
+      <div id="formulas"></div>
+    </div>
+    <div class="panel-section">
+      <div class="section-label">Kalkulator</div>
+      <div class="input-row" id="calc-inputs"></div>
+      <div class="result-row" id="vol-result">
+        <div class="result-label">Volume</div>
+        <div class="result-val" id="vol-val">—</div>
+      </div>
+      <div class="result-row" style="margin-top:6px" id="lp-result">
+        <div class="result-label">Luas Permukaan</div>
+        <div class="result-val" id="lp-val">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CANVAS -->
+  <div class="canvas-area" id="canvas-area">
+    <canvas id="three-canvas"></canvas>
+    <div class="canvas-overlay">
+      <div class="shape-label-3d" id="shape-label">KUBUS</div>
+      <div class="glow-ring"></div>
+      <div class="view-btns">
+        <button class="view-btn active" title="Perspektif" onclick="setView('persp',this)">⬡</button>
+        <button class="view-btn" title="Depan" onclick="setView('front',this)">□</button>
+        <button class="view-btn" title="Atas" onclick="setView('top',this)">△</button>
+        <button class="view-btn" title="Samping" onclick="setView('side',this)">◁</button>
+      </div>
+      <button class="explode-btn" id="explode-btn" onclick="toggleExplode()">💥 Explode View</button>
+      <button class="wire-toggle" id="wire-toggle" onclick="toggleWireframe()">⬡ Wireframe</button>
+      <div class="canvas-hint">
+        <div class="hint-chip"><span>🖱</span> Drag untuk putar</div>
+        <div class="hint-chip"><span>🔍</span> Scroll untuk zoom</div>
+        <div class="hint-chip"><span>🔘</span> Klik bidang untuk info</div>
+      </div>
+    </div>
+    <div class="net-canvas-wrap" id="net-wrap">
+      <div class="net-label">JARING-JARING</div>
+      <canvas id="net-canvas" width="520" height="420"></canvas>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+    <div class="quiz-header">
+      <div class="quiz-title">Soal Latihan</div>
+      <div class="score-badge" id="score-badge">0 / 0</div>
+    </div>
+    <div class="quiz-body" id="quiz-body"></div>
+    <div class="panel-footer">
+      <button class="btn-reset" onclick="resetQuiz()">↺ Ulangi</button>
+      <button class="btn-next" onclick="newQuiz()">Soal Baru ✦</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════
+const SHAPES_DATA = {
+  kubus: {
+    label: 'KUBUS', emoji: '📦',
+    color: 0x4FC3F7, color2: 0x0EA5E9,
+    props: [
+      {k:'Sisi (s)', v:'variabel'},
+      {k:'Rusuk', v:'12'},
+      {k:'Titik Sudut', v:'8'},
+      {k:'Sisi (bidang)', v:'6'},
+    ],
+    formulas: [
+      {label:'VOLUME', expr:'V = s³', desc:'s = panjang rusuk'},
+      {label:'LUAS PERMUKAAN', expr:'LP = 6s²', desc:'6 buah persegi kongruen'},
+      {label:'DIAGONAL RUANG', expr:'d = s√3', desc:'diagonal melalui pusat'},
+    ],
+    inputs: [{id:'s', label:'Rusuk (s)', default:5}],
+    calc: (v) => ({
+      vol: (v.s**3).toFixed(2),
+      lp:  (6*v.s**2).toFixed(2)
+    }),
+  },
+  balok: {
+    label: 'BALOK', emoji: '📐',
+    color: 0xA78BFA, color2: 0x7C3AED,
+    props: [
+      {k:'p × l × t', v:'variabel'},
+      {k:'Rusuk', v:'12'},
+      {k:'Titik Sudut', v:'8'},
+      {k:'Sisi (bidang)', v:'6'},
+    ],
+    formulas: [
+      {label:'VOLUME', expr:'V = p × l × t', desc:'panjang × lebar × tinggi'},
+      {label:'LUAS PERMUKAAN', expr:'LP = 2(pl + pt + lt)', desc:'tiga pasang sisi'},
+    ],
+    inputs: [
+      {id:'p', label:'Panjang (p)', default:6},
+      {id:'l', label:'Lebar (l)', default:4},
+      {id:'t', label:'Tinggi (t)', default:3},
+    ],
+    calc: (v) => ({
+      vol: (v.p*v.l*v.t).toFixed(2),
+      lp:  (2*(v.p*v.l + v.p*v.t + v.l*v.t)).toFixed(2)
+    }),
+  },
+  bola: {
+    label: 'BOLA', emoji: '⚽',
+    color: 0x34D399, color2: 0x059669,
+    props: [
+      {k:'Jari-jari (r)', v:'variabel'},
+      {k:'Rusuk', v:'0'},
+      {k:'Titik Sudut', v:'0'},
+      {k:'Sisi (bidang)', v:'1'},
+    ],
+    formulas: [
+      {label:'VOLUME', expr:'V = ⁴⁄₃ πr³', desc:'r = jari-jari bola'},
+      {label:'LUAS PERMUKAAN', expr:'LP = 4πr²', desc:'satu permukaan lengkung'},
+    ],
+    inputs: [{id:'r', label:'Jari-jari (r)', default:5}],
+    calc: (v) => ({
+      vol: ((4/3)*Math.PI*v.r**3).toFixed(2),
+      lp:  (4*Math.PI*v.r**2).toFixed(2)
+    }),
+  },
+  tabung: {
+    label: 'TABUNG', emoji: '🥫',
+    color: 0xFBBF24, color2: 0xD97706,
+    props: [
+      {k:'Jari-jari (r)', v:'variabel'},
+      {k:'Tinggi (t)', v:'variabel'},
+      {k:'Rusuk', v:'0'},
+      {k:'Sisi (bidang)', v:'3'},
+    ],
+    formulas: [
+      {label:'VOLUME', expr:'V = πr²t', desc:'r = jari-jari, t = tinggi'},
+      {label:'LUAS PERMUKAAN', expr:'LP = 2πr(r + t)', desc:'2 alas + selimut'},
+    ],
+    inputs: [
+      {id:'r', label:'Jari-jari (r)', default:4},
+      {id:'t', label:'Tinggi (t)', default:8},
+    ],
+    calc: (v) => ({
+      vol: (Math.PI*v.r**2*v.t).toFixed(2),
+      lp:  (2*Math.PI*v.r*(v.r+v.t)).toFixed(2)
+    }),
+  },
+  kerucut: {
+    label: 'KERUCUT', emoji: '🔺',
+    color: 0xF87171, color2: 0xB91C1C,
+    props: [
+      {k:'Jari-jari (r)', v:'variabel'},
+      {k:'Tinggi (t)', v:'variabel'},
+      {k:'Rusuk', v:'0'},
+      {k:'Titik Sudut', v:'1'},
+      {k:'Sisi (bidang)', v:'2'},
+    ],
+    formulas: [
+      {label:'VOLUME', expr:'V = ¹⁄₃ πr²t', desc:'sepertiga volume tabung'},
+      {label:'LUAS PERMUKAAN', expr:'LP = πr(r + s)', desc:'s = garis pelukis = √(r²+t²)'},
+    ],
+    inputs: [
+      {id:'r', label:'Jari-jari (r)', default:4},
+      {id:'t', label:'Tinggi (t)', default:8},
+    ],
+    calc: (v) => {
+      const s = Math.sqrt(v.r**2+v.t**2);
+      return {
+        vol: ((1/3)*Math.PI*v.r**2*v.t).toFixed(2),
+        lp:  (Math.PI*v.r*(v.r+s)).toFixed(2)
+      };
+    },
+  },
+  limas: {
+    label: 'LIMAS SEG.4', emoji: '🔻',
+    color: 0xFB923C, color2: 0xC2410C,
+    props: [
+      {k:'Alas', v:'persegi'},
+      {k:'Rusuk', v:'8'},
+      {k:'Titik Sudut', v:'5'},
+      {k:'Sisi (bidang)', v:'5'},
+    ],
+    formulas: [
+      {label:'VOLUME', expr:'V = ¹⁄₃ × La × t', desc:'La = luas alas, t = tinggi'},
+      {label:'LUAS PERMUKAAN', expr:'LP = La + ½ × Kll × ts', desc:'ts = tinggi sisi tegak'},
+    ],
+    inputs: [
+      {id:'a', label:'Rusuk alas (a)', default:6},
+      {id:'t', label:'Tinggi (t)', default:8},
+    ],
+    calc: (v) => {
+      const ts = Math.sqrt((v.a/2)**2 + v.t**2);
+      return {
+        vol: ((1/3)*v.a**2*v.t).toFixed(2),
+        lp:  (v.a**2 + 2*v.a*ts).toFixed(2)
+      };
+    },
+  },
+};
+
+// ═══════════════════════════════════════════════════════════
+// THREE.JS SETUP
+// ═══════════════════════════════════════════════════════════
+const canvas3d = document.getElementById('three-canvas');
+const area = document.getElementById('canvas-area');
+const renderer = new THREE.WebGLRenderer({canvas: canvas3d, antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+camera.position.set(5, 4, 8);
+camera.lookAt(0,0,0);
+
+// Lights
+const amb = new THREE.AmbientLight(0xffffff, 0.4);
+scene.add(amb);
+const dir = new THREE.DirectionalLight(0xffffff, 0.8);
+dir.position.set(5, 10, 7);
+dir.castShadow = true;
+scene.add(dir);
+const fill = new THREE.DirectionalLight(0x4FC3F7, 0.3);
+fill.position.set(-5, -2, -5);
+scene.add(fill);
+const pt = new THREE.PointLight(0xA78BFA, 0.4, 30);
+pt.position.set(-3, 5, -3);
+scene.add(pt);
+
+// Grid
+const gridHelper = new THREE.GridHelper(14, 14, 0x1A2235, 0x131929);
+gridHelper.position.y = -2.5;
+scene.add(gridHelper);
+
+// Mouse orbit
+let isDragging=false, prevMouse={x:0,y:0};
+let spherical = {theta: 0.5, phi: 1.1, radius: 10};
+let autoRotate = true;
+let targetSpherical = {...spherical};
+
+canvas3d.addEventListener('mousedown', e=>{isDragging=true; prevMouse={x:e.clientX,y:e.clientY};});
+canvas3d.addEventListener('mouseup', ()=>isDragging=false);
+canvas3d.addEventListener('mousemove', e=>{
+  if(!isDragging) return;
+  const dx=(e.clientX-prevMouse.x)*0.008;
+  const dy=(e.clientY-prevMouse.y)*0.008;
+  targetSpherical.theta -= dx;
+  targetSpherical.phi = Math.max(0.2, Math.min(Math.PI-0.2, targetSpherical.phi+dy));
+  prevMouse={x:e.clientX,y:e.clientY};
+  autoRotate=false;
+});
+canvas3d.addEventListener('wheel', e=>{
+  targetSpherical.radius = Math.max(3, Math.min(20, targetSpherical.radius + e.deltaY*0.01));
+  e.preventDefault();
+}, {passive:false});
+
+// Touch
+let lastTouch=null;
+canvas3d.addEventListener('touchstart',e=>{lastTouch={x:e.touches[0].clientX,y:e.touches[0].clientY};});
+canvas3d.addEventListener('touchmove',e=>{
+  if(!lastTouch) return;
+  const dx=(e.touches[0].clientX-lastTouch.x)*0.01;
+  const dy=(e.touches[0].clientY-lastTouch.y)*0.01;
+  targetSpherical.theta-=dx; targetSpherical.phi=Math.max(0.2,Math.min(Math.PI-0.2,targetSpherical.phi+dy));
+  lastTouch={x:e.touches[0].clientX,y:e.touches[0].clientY};
+  e.preventDefault();
+},{passive:false});
+canvas3d.addEventListener('touchend',()=>lastTouch=null);
+
+// Shape state
+let currentShape='kubus', mainMesh=null, meshParts=[], wireframeMesh=null;
+let exploded=false, wireOn=false;
+
+function buildMaterial(color, opacity=1) {
+  return new THREE.MeshPhongMaterial({
+    color, transparent: opacity<1, opacity,
+    shininess:80, specular:0x333333,
+  });
+}
+
+function clearScene() {
+  meshParts.forEach(m=>{scene.remove(m);m.geometry.dispose();m.material.dispose();});
+  meshParts=[];
+  if(wireframeMesh){scene.remove(wireframeMesh);wireframeMesh=null;}
+  if(mainMesh){scene.remove(mainMesh);mainMesh=null;}
+}
+
+function buildShape(name) {
+  clearScene();
+  const d = SHAPES_DATA[name];
+  const c = d.color;
+
+  const faceMats = [
+    buildMaterial(d.color), buildMaterial(d.color2 || d.color),
+    buildMaterial(0xffffff, 0.15), buildMaterial(0xffffff, 0.15),
+    buildMaterial(d.color), buildMaterial(d.color2 || d.color),
+  ];
+
+  if (name==='kubus') {
+    const geo = new THREE.BoxGeometry(3,3,3);
+    const mat = new THREE.MeshPhongMaterial({color:c, shininess:80, specular:0x444444});
+    mainMesh = new THREE.Mesh(geo, mat);
+    mainMesh.castShadow=true;
+    scene.add(mainMesh);
+    meshParts.push(mainMesh);
+
+  } else if (name==='balok') {
+    const geo = new THREE.BoxGeometry(4,2.5,3);
+    const mat = new THREE.MeshPhongMaterial({color:c, shininess:80, specular:0x444444});
+    mainMesh = new THREE.Mesh(geo, mat);
+    mainMesh.castShadow=true;
+    scene.add(mainMesh);
+    meshParts.push(mainMesh);
+
+  } else if (name==='bola') {
+    const geo = new THREE.SphereGeometry(2.2, 48, 48);
+    const mat = new THREE.MeshPhongMaterial({color:c, shininess:120, specular:0x666666});
+    mainMesh = new THREE.Mesh(geo, mat);
+    mainMesh.castShadow=true;
+    scene.add(mainMesh);
+    meshParts.push(mainMesh);
+
+  } else if (name==='tabung') {
+    const geo = new THREE.CylinderGeometry(1.8,1.8,4,48);
+    const mat = new THREE.MeshPhongMaterial({color:c, shininess:100});
+    mainMesh = new THREE.Mesh(geo, mat);
+    mainMesh.castShadow=true;
+    scene.add(mainMesh);
+    meshParts.push(mainMesh);
+
+  } else if (name==='kerucut') {
+    const geo = new THREE.ConeGeometry(2,4.5,48);
+    const mat = new THREE.MeshPhongMaterial({color:c, shininess:100});
+    mainMesh = new THREE.Mesh(geo, mat);
+    mainMesh.castShadow=true;
+    scene.add(mainMesh);
+    meshParts.push(mainMesh);
+
+  } else if (name==='limas') {
+    // pyramid: square base
+    const half=1.7, h=4;
+    const verts = new Float32Array([
+      -half,0,-half,  half,0,-half,  0,h,0,
+       half,0,-half,  half,0, half,  0,h,0,
+       half,0, half, -half,0, half,  0,h,0,
+      -half,0, half, -half,0,-half,  0,h,0,
+      -half,0,-half,  half,0,-half,  half,0,half, -half,0,half,
+    ]);
+    const idx = new Uint16Array([0,1,2, 3,4,5, 6,7,8, 9,10,11, 12,13,14, 12,14,15]);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(verts,3));
+    geo.setIndex(new THREE.BufferAttribute(idx,1));
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshPhongMaterial({color:c, shininess:80, side:THREE.DoubleSide});
+    mainMesh = new THREE.Mesh(geo, mat);
+    mainMesh.position.y = -h/2;
+    mainMesh.castShadow=true;
+    scene.add(mainMesh);
+    meshParts.push(mainMesh);
+  }
+
+  // Wireframe
+  if(mainMesh) {
+    const wgeo = mainMesh.geometry.clone ? mainMesh.geometry.clone() : mainMesh.geometry;
+    const wmat = new THREE.MeshBasicMaterial({color:0x4FC3F7, wireframe:true, transparent:true, opacity:0.18});
+    wireframeMesh = new THREE.Mesh(wgeo, wmat);
+    wireframeMesh.position.copy(mainMesh.position);
+    wireframeMesh.visible = wireOn;
+    scene.add(wireframeMesh);
+  }
+
+  // Labels on faces (as sprite-like elements)
+  addFaceLabels(name);
+}
+
+function addFaceLabels(name) {
+  // add subtle edge lines
+  if(mainMesh && mainMesh.geometry) {
+    const edges = new THREE.EdgesGeometry(mainMesh.geometry);
+    const lineMat = new THREE.LineBasicMaterial({color:0xffffff, transparent:true, opacity:0.25});
+    const lines = new THREE.LineSegments(edges, lineMat);
+    lines.position.copy(mainMesh.position);
+    scene.add(lines);
+    meshParts.push(lines);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// UI RENDERING
+// ═══════════════════════════════════════════════════════════
+function renderLeftPanel(name) {
+  const d = SHAPES_DATA[name];
+
+  // Props
+  const pg = document.getElementById('prop-grid');
+  pg.innerHTML = d.props.map(p=>`
+    <div class="prop-row">
+      <div class="prop-key">${p.k}</div>
+      <div class="prop-val">${p.v}</div>
+    </div>`).join('');
+
+  // Formulas
+  const fm = document.getElementById('formulas');
+  fm.innerHTML = d.formulas.map(f=>`
+    <div class="formula-box">
+      <div class="formula-label">${f.label}</div>
+      <div class="formula-expr">${f.expr}</div>
+      <div class="formula-desc">${f.desc}</div>
+    </div>`).join('');
+
+  // Calc inputs
+  const ci = document.getElementById('calc-inputs');
+  ci.innerHTML = d.inputs.map(inp=>`
+    <div class="input-item">
+      <label>${inp.label}</label>
+      <input class="dim-input" type="number" id="inp-${inp.id}" value="${inp.default}" min="0.1" step="0.5" oninput="calcUpdate()">
+    </div>`).join('');
+  calcUpdate();
+}
+
+function calcUpdate() {
+  const d = SHAPES_DATA[currentShape];
+  const v = {};
+  d.inputs.forEach(inp => {
+    const el = document.getElementById('inp-'+inp.id);
+    v[inp.id] = el ? parseFloat(el.value)||0 : 0;
+  });
+  const r = d.calc(v);
+  document.getElementById('vol-val').textContent = r.vol + ' satuan³';
+  document.getElementById('lp-val').textContent  = r.lp  + ' satuan²';
+}
+
+// ═══════════════════════════════════════════════════════════
+// QUIZ
+// ═══════════════════════════════════════════════════════════
+const QUIZ_BANK = {
+  kubus: [
+    {
+      q: 'Kubus dengan rusuk 4 cm. Berapa volumenya?',
+      formula: 'V = s³ = 4³',
+      opts: ['54 cm³','64 cm³','48 cm³','72 cm³'],
+      ans: 1,
+      exp: 'V = s³ = 4³ = 4 × 4 × 4 = 64 cm³'
+    },
+    {
+      q: 'Kubus memiliki berapa rusuk?',
+      opts: ['8','10','12','6'],
+      ans: 2,
+      exp: 'Kubus memiliki 12 rusuk yang sama panjang.'
+    },
+    {
+      q: 'Luas permukaan kubus dengan s = 5 cm adalah...',
+      formula: 'LP = 6s²',
+      opts: ['100 cm²','125 cm²','150 cm²','180 cm²'],
+      ans: 2,
+      exp: 'LP = 6s² = 6 × 5² = 6 × 25 = 150 cm²'
+    },
+    {
+      q: 'Diagonal ruang kubus dengan s = 6 cm adalah...',
+      formula: 'd = s√3',
+      opts: ['6√2 cm','6√3 cm','12 cm','6 cm'],
+      ans: 1,
+      exp: 'd = s√3 = 6√3 ≈ 10.39 cm'
+    },
+  ],
+  balok: [
+    {
+      q: 'Balok 5×3×4 cm. Berapa volumenya?',
+      formula: 'V = p × l × t',
+      opts: ['47 cm³','60 cm³','72 cm³','48 cm³'],
+      ans: 1,
+      exp: 'V = 5 × 3 × 4 = 60 cm³'
+    },
+    {
+      q: 'Luas permukaan balok 6×4×3 cm?',
+      formula: 'LP = 2(pl + pt + lt)',
+      opts: ['100 cm²','108 cm²','144 cm²','96 cm²'],
+      ans: 1,
+      exp: 'LP = 2(6×4 + 6×3 + 4×3) = 2(24+18+12) = 2×54 = 108 cm²'
+    },
+  ],
+  bola: [
+    {
+      q: 'Bola dengan r = 3 cm. Berapa volumenya? (π ≈ 3.14)',
+      formula: 'V = ⁴⁄₃πr³',
+      opts: ['100.48 cm³','113.04 cm³','75.36 cm³','150.72 cm³'],
+      ans: 1,
+      exp: 'V = 4/3 × 3.14 × 3³ = 4/3 × 3.14 × 27 ≈ 113.04 cm³'
+    },
+    {
+      q: 'Luas permukaan bola dengan r = 7 cm? (π ≈ 22/7)',
+      formula: 'LP = 4πr²',
+      opts: ['616 cm²','154 cm²','308 cm²','1232 cm²'],
+      ans: 0,
+      exp: 'LP = 4 × 22/7 × 7² = 4 × 22/7 × 49 = 4 × 154 = 616 cm²'
+    },
+  ],
+  tabung: [
+    {
+      q: 'Tabung r=7, t=10 cm. Volume? (π≈22/7)',
+      formula: 'V = πr²t',
+      opts: ['1540 cm³','1400 cm³','2200 cm³','880 cm³'],
+      ans: 0,
+      exp: 'V = 22/7 × 7² × 10 = 22/7 × 49 × 10 = 1540 cm³'
+    },
+    {
+      q: 'Selimut tabung r=5, t=12? (π≈3.14)',
+      formula: 'Selimut = 2πrt',
+      opts: ['376.8 cm²','251.2 cm²','502.4 cm²','125.6 cm²'],
+      ans: 0,
+      exp: 'Selimut = 2 × 3.14 × 5 × 12 = 376.8 cm²'
+    },
+  ],
+  kerucut: [
+    {
+      q: 'Kerucut r=6, t=8 cm. Volume? (π≈3.14)',
+      formula: 'V = ¹⁄₃πr²t',
+      opts: ['301.44 cm³','602.88 cm³','904.32 cm³','150.72 cm³'],
+      ans: 0,
+      exp: 'V = 1/3 × 3.14 × 36 × 8 = 1/3 × 904.32 = 301.44 cm³'
+    },
+    {
+      q: 'Garis pelukis kerucut r=3, t=4 adalah...',
+      formula: 's = √(r²+t²)',
+      opts: ['5 cm','7 cm','6 cm','4 cm'],
+      ans: 0,
+      exp: 's = √(3²+4²) = √(9+16) = √25 = 5 cm'
+    },
+  ],
+  limas: [
+    {
+      q: 'Limas segi-4 dengan alas 6×6 dan t=8. Volume?',
+      formula: 'V = ¹⁄₃ × La × t',
+      opts: ['96 cm³','288 cm³','144 cm³','192 cm³'],
+      ans: 2,
+      exp: 'V = 1/3 × (6×6) × 8 = 1/3 × 36 × 8 = 96 cm³ ... tunggu: 1/3 × 36 × 8 = 96 ✓'
+    },
+    {
+      q: 'Limas segi-4 memiliki berapa titik sudut?',
+      opts: ['4','5','6','8'],
+      ans: 1,
+      exp: 'Limas segi-4: 4 titik sudut alas + 1 titik puncak = 5 titik sudut.'
+    },
+  ],
+};
+
+let quizState = {answers:{}, score:0, total:0};
+let currentQuizQuestions = [];
+
+function generateQuiz(name) {
+  const bank = QUIZ_BANK[name] || QUIZ_BANK.kubus;
+  // Pick up to 3 questions
+  currentQuizQuestions = [...bank].sort(()=>Math.random()-.5).slice(0,Math.min(3,bank.length));
+  quizState = {answers:{}, score:0, total:currentQuizQuestions.length};
+  renderQuiz();
+}
+
+function renderQuiz() {
+  const body = document.getElementById('quiz-body');
+  body.innerHTML = '';
+  currentQuizQuestions.forEach((q,qi)=>{
+    const card = document.createElement('div');
+    card.className = 'q-card';
+    card.id = 'q-'+qi;
+    const answered = quizState.answers[qi] !== undefined;
+    const correct = quizState.answers[qi] === q.ans;
+    if(answered) card.classList.add(correct?'answered':'wrong');
+
+    card.innerHTML = `
+      <div class="q-num">SOAL ${qi+1} / ${currentQuizQuestions.length}</div>
+      <div class="q-text">${q.q}</div>
+      ${q.formula?`<div class="q-formula">${q.formula}</div>`:''}
+      <div class="q-options">
+        ${q.opts.map((o,oi)=>`
+          <div class="q-option${answered?(oi===q.ans?' correct':(oi===quizState.answers[qi]?' incorrect':''))+' locked':''}"
+               onclick="answerQ(${qi},${oi})">
+            <span class="opt-key">${String.fromCharCode(65+oi)}</span>
+            ${o}
+          </div>`).join('')}
+      </div>
+      <div class="q-explanation${answered?' show':''}">
+        💡 ${q.exp||''}
+      </div>`;
+    body.appendChild(card);
+  });
+  updateScore();
+}
+
+function answerQ(qi, oi) {
+  if(quizState.answers[qi]!==undefined) return;
+  const q = currentQuizQuestions[qi];
+  quizState.answers[qi] = oi;
+  if(oi===q.ans) quizState.score++;
+  quizState.total = currentQuizQuestions.length;
+  renderQuiz();
+  updateScore();
+}
+
+function updateScore() {
+  const answered = Object.keys(quizState.answers).length;
+  document.getElementById('score-badge').textContent =
+    quizState.score + ' / ' + answered;
+}
+
+function resetQuiz() { generateQuiz(currentShape); }
+function newQuiz() { generateQuiz(currentShape); }
+
+// ═══════════════════════════════════════════════════════════
+// CONTROLS
+// ═══════════════════════════════════════════════════════════
+function selectShape(name) {
+  currentShape = name;
+  document.querySelectorAll('.shape-tab').forEach((t,i)=>{
+    t.classList.toggle('active', Object.keys(SHAPES_DATA)[i]===name);
+  });
+  document.getElementById('shape-label').textContent = SHAPES_DATA[name].label;
+  buildShape(name);
+  renderLeftPanel(name);
+  generateQuiz(name);
+  exploded=false;
+  document.getElementById('explode-btn').classList.remove('active');
+  if(name==='bola'||name==='tabung'||name==='kerucut') {
+    document.getElementById('explode-btn').style.display='none';
+  } else {
+    document.getElementById('explode-btn').style.display='flex';
+  }
+}
+
+function toggleAutoRotate(btn) {
+  autoRotate = !autoRotate;
+  btn.style.color = autoRotate ? 'var(--blue)' : '';
+}
+
+function resetCamera() {
+  targetSpherical = {theta:0.5, phi:1.1, radius:10};
+  autoRotate = true;
+}
+
+function setView(v, btn) {
+  document.querySelectorAll('.view-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if(v==='front') { targetSpherical={theta:0, phi:Math.PI/2, radius:10}; }
+  else if(v==='top') { targetSpherical={theta:0, phi:0.05, radius:10}; }
+  else if(v==='side') { targetSpherical={theta:Math.PI/2, phi:Math.PI/2, radius:10}; }
+  else { targetSpherical={theta:0.5, phi:1.1, radius:10}; }
+  autoRotate=false;
+}
+
+function toggleExplode() {
+  exploded = !exploded;
+  document.getElementById('explode-btn').classList.toggle('active', exploded);
+  // Animate scale as explode proxy
+  if(mainMesh) {
+    const target = exploded ? 1.3 : 1;
+    mainMesh.scale.set(target,target,target);
+    if(wireframeMesh) wireframeMesh.scale.set(target,target,target);
+  }
+}
+
+function toggleWireframe() {
+  wireOn = !wireOn;
+  document.getElementById('wire-toggle').classList.toggle('active', wireOn);
+  if(wireframeMesh) wireframeMesh.visible=wireOn;
+}
+
+// ═══════════════════════════════════════════════════════════
+// ANIMATION LOOP
+// ═══════════════════════════════════════════════════════════
+function resize() {
+  const w = area.offsetWidth, h = area.offsetHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w/h;
+  camera.updateProjectionMatrix();
+}
+resize();
+window.addEventListener('resize', resize);
+
+let raf;
+function animate() {
+  raf = requestAnimationFrame(animate);
+  if(autoRotate) targetSpherical.theta += 0.003;
+  spherical.theta += (targetSpherical.theta - spherical.theta) * 0.08;
+  spherical.phi   += (targetSpherical.phi   - spherical.phi)   * 0.08;
+  spherical.radius+= (targetSpherical.radius- spherical.radius) * 0.08;
+
+  const x = spherical.radius * Math.sin(spherical.phi) * Math.sin(spherical.theta);
+  const y = spherical.radius * Math.cos(spherical.phi);
+  const z = spherical.radius * Math.sin(spherical.phi) * Math.cos(spherical.theta);
+  camera.position.set(x,y,z);
+  camera.lookAt(0,0,0);
+
+  // gentle float
+  if(mainMesh) {
+    mainMesh.position.y = Math.sin(Date.now()*0.0008)*0.12;
+    if(wireframeMesh) wireframeMesh.position.y = mainMesh.position.y;
+  }
+  renderer.render(scene, camera);
+}
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+selectShape('kubus');
+animate();
+
+// Expose
+window.selectShape=selectShape;
+window.toggleAutoRotate=toggleAutoRotate;
+window.resetCamera=resetCamera;
+window.setView=setView;
+window.toggleExplode=toggleExplode;
+window.toggleWireframe=toggleWireframe;
+window.calcUpdate=calcUpdate;
+window.answerQ=answerQ;
+window.resetQuiz=resetQuiz;
+window.newQuiz=newQuiz;
+</script>
+</body>
+</html>
